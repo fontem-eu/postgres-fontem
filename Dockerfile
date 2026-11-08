@@ -14,7 +14,7 @@
 # Versioning: tag is `<pg-version>-pgv<vector-version>`, e.g. 16.15-pgv0.8.1.
 # The base is pinned by digest (Renovate tracks it); pgvector by version and
 # checksum.
-FROM dhi.void42.internal/postgres:16-alpine3.23-dev@sha256:0fee73afd4600d93d39aa942fa002cc9c605cda11feafb382f721c845facd504 AS build
+FROM dhi.void42.internal/postgres:16-alpine3.23-dev@sha256:5612bc7580df4186bd006731411579dd17c10dfb63e12631ac13f1f2bb451869 AS build
 ARG PGVECTOR_VERSION=0.8.1
 ARG PGVECTOR_SHA256=a9094dfb85ccdde3cbb295f1086d4c71a20db1d26bf1d6c39f07a7d164033eb4
 # /usr/bin/pg_config belongs to libpq and answers for PostgreSQL 18; the
