@@ -34,7 +34,7 @@ RUN apk add --no-cache build-base postgresql16-dev \
  && printf '{"components": [{"name": "pgvector", "version": "%s", "purl": "pkg:github/pgvector/pgvector@v%s", "cpe": "cpe:2.3:a:pgvector_project:pgvector:%s:*:*:*:*:postgresql:*:*", "paths": ["/usr/lib/postgresql16/vector.so"]}]}\n' \
       "$PGVECTOR_VERSION" "$PGVECTOR_VERSION" "$PGVECTOR_VERSION" > /sbom/usr/share/void42/sbom/declared.json
 
-FROM dhi.void42.internal/postgres:16-alpine3.23@sha256:458e4cb6b21d4ca8278eba065bb9bad85a4edd11389ef9273919b76aea274f2c
+FROM dhi.void42.internal/postgres:16-alpine3.23@sha256:9e061f00b363f36a061377707eac8a370291a4a7171bf1522719f3d67c59ac19
 COPY --from=build /pgvector/usr/lib/postgresql16/ /usr/lib/postgresql16/
 COPY --from=build /pgvector/usr/share/postgresql16/extension/ /usr/share/postgresql16/extension/
 # pgvector is compiled here, not installed by apk, so no package database
