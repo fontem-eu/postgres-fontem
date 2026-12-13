@@ -38,9 +38,10 @@ pre-enables the contrib extensions we use cluster-wide.
 `<pg-version>-pgv<vector-version>`, e.g. `16.15-pgv0.8.1`. The base is
 pinned by digest and pgvector by version and checksum, so a tag is
 immutable. The build fails when the tag names another Postgres version than
-the image holds: the base digest moves on with Renovate. `16.15-pgv0.8.1-r3`
-was built before that check and holds **16.16**; use `-r4` for 16.15, built
-from the branch `release/16.15`.
+the image holds. The base names its minor version (`16.15-alpine3.23`), so
+Renovate brings OS patches as digest updates and a new Postgres as a pull
+request of its own. `16.15-pgv0.8.1-r3` was built before either and holds
+**16.16**: don't use it.
 
 **16.16 is not rolled out.** Its release notes ask for a `REINDEX` of
 `gist_trgm_ops` indexes and of btree indexes on unbounded `bpchar`, and
@@ -49,11 +50,13 @@ some plans and `ON CONFLICT` locking under serializable isolation.
 
 ## Building a new version
 
-```
-git tag v16.15-pgv0.8.1
-git push --tags
-# OR fire the workflow manually with `tag=16.15-pgv0.8.1`
-```
+Fire the `build-sign-push` workflow **on `main`** with the new tag, e.g.
+`tag=16.15-pgv0.8.1-r5`.
+
+Not from a git tag or another branch: prod, the language service and the
+currency service only admit images whose provenance says `refs/heads/main`
+(Kyverno, `require-slsa-provenance`). Such an image runs everywhere else and
+is refused there.
 
 The workflow uses void42/ci-actions' docker-build-sign, the same build path
 as every other image. It:
