@@ -4,12 +4,15 @@
 # 1. A fresh volume initialises: en_US.utf8, the extensions in template1.
 # 2. A restart with the permissions a kubelet fsGroup leaves (group rwx +
 #    setgid on PGDATA) starts: the 2026-09-30 prod crash loop.
+# 3. A second server on the same directory waits for the first, and takes over
+#    with its data when that one is killed: two at once is what broke the
+#    language service's database on 2026-12-12.
 set -euo pipefail
 IMG=$1
 C=pgf-smoke-$$
 VOL=pgf-smoke-$$
 ENV=(-e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=app -e PGDATA=/var/lib/postgresql/data/pgdata)
-cleanup() { docker rm -f "$C" >/dev/null 2>&1 || true; docker volume rm "$VOL" >/dev/null 2>&1 || true; }
+cleanup() { docker rm -f "$C" "$C-2" >/dev/null 2>&1 || true; docker volume rm "$VOL" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 fail() { echo "FAIL: $*"; docker logs "$C" 2>&1 | tail -20; exit 1; }
 wait_ready() {
@@ -37,3 +40,15 @@ docker run -d --name "$C" "${ENV[@]}" -v "$VOL:/var/lib/postgresql/data" "$IMG" 
 wait_ready
 [ "$(q app "select 1")" = 1 ] || fail "query after restart"
 echo "ok: starts on a data directory with fsGroup permissions"
+
+q app "create table t as select generate_series(1, 1000) as n" >/dev/null
+docker run -d --name "$C-2" "${ENV[@]}" -v "$VOL:/var/lib/postgresql/data" "$IMG" >/dev/null
+sleep 15
+docker logs "$C-2" 2>&1 | grep -q "another server holds" || { docker logs "$C-2"; fail "the second server did not wait"; }
+if docker logs "$C-2" 2>&1 | grep -q "starting PostgreSQL"; then fail "two servers on one directory"; fi
+[ "$(q app "select count(*) from t")" = 1000 ] || fail "the first server was disturbed"
+docker kill "$C" >/dev/null && docker rm "$C" >/dev/null
+docker rename "$C-2" "$C"
+wait_ready
+[ "$(q app "select count(*) from t")" = 1000 ] || fail "the second server lost data"
+echo "ok: a second server waits, and takes over when the first is gone"

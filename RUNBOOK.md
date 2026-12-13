@@ -87,6 +87,22 @@ kubectl exec -n <ns> deploy/postgresql -c postgres -- psql -U postgres -d gmr_ap
     "SELECT version(), (SELECT extversion FROM pg_extension WHERE extname='vector')"
 ```
 
+## One server a data directory (2026-12-13)
+
+The entrypoint takes a lock on `.one-server`, beside PGDATA, before it starts
+the server, and the server holds it until it ends. On NFS this stops a second
+server on another node: on 2026-12-12 a node dropped out, its pod was
+replaced, and for ten minutes two servers wrote to the language service's
+directory (fontem/gitops#856).
+
+- **A pod that logs "another server holds … waiting" is doing its job.** Find
+  the first server and end it. If its machine is dead, the NFS server lets go
+  of the lock after 90 s.
+- Give the Deployment a `startupProbe` that waits long enough (an hour in our
+  manifests), or the liveness probe restarts the waiting pod.
+- Test it with two pods on one volume: `test/smoke.sh` does, and fails
+  without the lock.
+
 ## fsGroup volumes (2026-09-30)
 
 A pod with an `fsGroup` on a volume the kubelet manages ownership for

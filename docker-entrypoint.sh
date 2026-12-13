@@ -7,6 +7,9 @@
 # cluster is up. That is where postgres-fontem enables its extensions in
 # template1 (init/00-extensions.sql). An initialised cluster goes straight
 # to `postgres`, which stays PID 1.
+#
+# And one thing both lack: a lock on the data directory that holds across
+# machines (below).
 set -Eeu -o pipefail
 
 if [ "$(id -u)" -eq 0 ]; then
@@ -38,6 +41,27 @@ file_env 'POSTGRES_USER' 'postgres'
 file_env 'POSTGRES_PASSWORD'
 file_env 'POSTGRES_DB' "$POSTGRES_USER"
 file_env 'POSTGRES_INITDB_ARGS'
+
+# One server at a time on this data directory, on whatever machine. On NFS a
+# second one can start elsewhere: when a node drops out, Kubernetes replaces
+# its pod while the old server still writes, and postmaster.pid, which holds
+# the PID 1 of either container, stops neither. That broke the language
+# service's database on 2026-12-12 (fontem/gitops#856).
+#
+# NFS 4 enforces the lock for every client. File descriptor 9 goes on to the
+# server and its children, so the lock lasts as long as any of them, and the
+# NFS server drops it 90 s after their machine dies.
+lock="$(dirname "$PGDATA")/.one-server"
+if { : >>"$lock"; } 2>/dev/null; then
+	exec 9>>"$lock"
+	if ! flock -n 9; then
+		echo "ENTRYPOINT: another server holds $PGDATA; waiting until it is gone..."
+		flock 9
+		echo "ENTRYPOINT: it is gone."
+	fi
+else
+	echo >&2 "ENTRYPOINT: WARNING: cannot write $lock; nothing stops a second server on this directory"
+fi
 
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
 	echo "ENTRYPOINT: Initializing database..."
