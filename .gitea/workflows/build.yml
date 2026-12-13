@@ -42,6 +42,11 @@ jobs:
       - name: Smoke test the image
         run: |
           docker build --network host -t postgres-fontem-smoke:${{ github.run_id }} .
+          # The base digest moves on (Renovate), the tag is typed: r3 was
+          # tagged 16.15 and held 16.16 (2026-12-13).
+          tag="${{ steps.tag.outputs.value }}"
+          server=$(docker run --rm --entrypoint postgres postgres-fontem-smoke:${{ github.run_id }} --version | grep -o '16\.[0-9]*')
+          [ "${tag%%-*}" = "$server" ] || { echo "::error::tag $tag, but the image holds PostgreSQL $server"; exit 1; }
           test/smoke.sh postgres-fontem-smoke:${{ github.run_id }}
 
       # The build path every image takes: push, sign, attest the SBOM and

@@ -37,7 +37,15 @@ pre-enables the contrib extensions we use cluster-wide.
 
 `<pg-version>-pgv<vector-version>`, e.g. `16.15-pgv0.8.1`. The base is
 pinned by digest and pgvector by version and checksum, so a tag is
-immutable.
+immutable. The build fails when the tag names another Postgres version than
+the image holds: the base digest moves on with Renovate. `16.15-pgv0.8.1-r3`
+was built before that check and holds **16.16**; use `-r4` for 16.15, built
+from the branch `release/16.15`.
+
+**16.16 is not rolled out.** Its release notes ask for a `REINDEX` of
+`gist_trgm_ops` indexes and of btree indexes on unbounded `bpchar`, and
+recommend one for GIN indexes suspected of damage by VACUUM. It also changes
+some plans and `ON CONFLICT` locking under serializable isolation.
 
 ## Building a new version
 
