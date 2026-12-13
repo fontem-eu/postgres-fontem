@@ -14,7 +14,7 @@
 # Versioning: tag is `<pg-version>-pgv<vector-version>`, e.g. 16.15-pgv0.8.1.
 # The base is pinned by digest (Renovate tracks it); pgvector by version and
 # checksum.
-FROM dhi.void42.internal/postgres:16-alpine3.23-dev@sha256:47ab6087c1ad532697bad682b8e87dc7b5cbd8ac9de413fb0c83d820390695f2 AS build
+FROM dhi.void42.internal/postgres:16.15-alpine3.23-dev@sha256:2f875cfcdc73de8dcaa73c1e5f8764b8f6c342c8a851135ed6647ab7a782ceb3 AS build
 ARG PGVECTOR_VERSION=0.8.1
 ARG PGVECTOR_SHA256=a9094dfb85ccdde3cbb295f1086d4c71a20db1d26bf1d6c39f07a7d164033eb4
 # /usr/bin/pg_config belongs to libpq and answers for PostgreSQL 18; the
@@ -34,7 +34,7 @@ RUN apk add --no-cache build-base postgresql16-dev \
  && printf '{"components": [{"name": "pgvector", "version": "%s", "purl": "pkg:github/pgvector/pgvector@v%s", "cpe": "cpe:2.3:a:pgvector_project:pgvector:%s:*:*:*:*:postgresql:*:*", "paths": ["/usr/lib/postgresql16/vector.so"]}]}\n' \
       "$PGVECTOR_VERSION" "$PGVECTOR_VERSION" "$PGVECTOR_VERSION" > /sbom/usr/share/void42/sbom/declared.json
 
-FROM dhi.void42.internal/postgres:16-alpine3.23@sha256:278ba9af56ba1e44bcde37137155a9a7fe5550674511dd0d7756d9b40a46d880
+FROM dhi.void42.internal/postgres:16.15-alpine3.23@sha256:1375f31681b81897e5fda99974d43dbe0ef90b00412fbe8f6a475857923182c6
 COPY --from=build /pgvector/usr/lib/postgresql16/ /usr/lib/postgresql16/
 COPY --from=build /pgvector/usr/share/postgresql16/extension/ /usr/share/postgresql16/extension/
 # pgvector is compiled here, not installed by apk, so no package database
